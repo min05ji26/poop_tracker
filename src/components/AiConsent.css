@@ -103,3 +103,31 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* 민감정보 안내: 다른 안내와 구분되게 강조 */
+.ai-consent-sensitive {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.ai-consent-sensitive-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--color-accent-strong);
+}
+
+.ai-consent-sensitive-body {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+.ai-consent-sensitive-body strong {
+  color: var(--color-accent-strong);
+  text-decoration: underline;
+}

@@ -103,7 +103,8 @@ export async function saveProfile(profile: Profile): Promise<void> {
 
 // ───────────── AI 한 줄 평 동의 ─────────────
 // 동의 문구(보내는 항목·국외 이전 등)를 바꾸면 버전을 올려서 다시 동의받는다
-export const AI_CONSENT_VERSION = 1;
+// v2 (2026-12-03): 민감정보(건강정보) 처리 동의를 따로 받도록 문구 변경
+export const AI_CONSENT_VERSION = 2;
 
 export interface AiConsent {
   agreed: boolean;

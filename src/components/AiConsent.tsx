@@ -28,7 +28,7 @@ const ROWS: { label: string; value: string }[] = [
 ];
 
 export function AiConsent({ onDone }: AiConsentProps) {
-  const [agreeUse, setAgreeUse] = useState(false);
+  const [agreeSensitive, setAgreeSensitive] = useState(false);
   const [agreeTransfer, setAgreeTransfer] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -57,21 +57,35 @@ export function AiConsent({ onDone }: AiConsentProps) {
         ))}
       </dl>
 
+      {/* 민감정보는 다른 동의와 분리하고 눈에 띄게 (개인정보보호법 제23조, 처리방법 고시) */}
+      <div className="ai-consent-sensitive">
+        <p className="ai-consent-sensitive-title">⚠️ 민감정보(건강에 관한 정보) 안내</p>
+        <p className="ai-consent-sensitive-body">
+          보내는 배변 통계(횟수·간격·모양·시간대·걸린 시간의 비율)는 <strong>건강에 관한 정보로, 개인정보보호법상 민감정보</strong>
+          에 해당할 수 있어요. AI(Google Gemini)는 이 통계를 읽고 결과지의 한 줄 평으로 요약하는 데만 써요. 풉트래커 서버는
+          저장하지 않고, Google은 오남용 확인용으로 최대 55일 보관해요. 동의하지 않아도 결과지는 숫자로 그대로 받아요.
+        </p>
+      </div>
+
       <div className="ai-consent-checks">
         <label className="ai-consent-check">
-          <input type="checkbox" checked={agreeUse} onChange={(e) => setAgreeUse(e.target.checked)} />
-          <span>위 통계를 AI 한 줄 평에 쓰는 데 동의해요</span>
+          <input type="checkbox" checked={agreeSensitive} onChange={(e) => setAgreeSensitive(e.target.checked)} />
+          <span>
+            <b>[필수]</b> 위 통계가 <b>민감정보(건강에 관한 정보)</b>임을 알고, AI에 보내 한 줄 평으로 요약하는 데 동의해요
+          </span>
         </label>
         <label className="ai-consent-check">
           <input type="checkbox" checked={agreeTransfer} onChange={(e) => setAgreeTransfer(e.target.checked)} />
-          <span>위 통계가 해외(미국 등)로 전송되는 데 동의해요</span>
+          <span>
+            <b>[필수]</b> 위 통계가 해외(미국 등)로 전송되는 데 동의해요
+          </span>
         </label>
       </div>
 
       <p className="ai-consent-note">동의하지 않아도 결과지는 숫자로 그대로 받아요. 설정에서 언제든 끌 수 있어요.</p>
 
       <div className="ai-consent-actions">
-        <button type="button" className="btn-primary" disabled={!agreeUse || !agreeTransfer || saving} onClick={() => finish(true)}>
+        <button type="button" className="btn-primary" disabled={!agreeSensitive || !agreeTransfer || saving} onClick={() => finish(true)}>
           동의하고 받아보기
         </button>
         <button type="button" className="btn-secondary" disabled={saving} onClick={() => finish(false)}>

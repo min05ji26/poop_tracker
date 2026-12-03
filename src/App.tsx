@@ -13,7 +13,7 @@ import { LockSetup, type LockSetupMode } from './components/LockSetup';
 import { isLockEnabled } from './appLock';
 import { buildMonthReport, isReportSeen, reportKey } from './report';
 import { getCharacterStatus } from './character';
-import { isAiConsentActive, loadAiConsent, loadProfile, loadRecords, migrateRecords, type AiConsent as AiConsentState, type PoopRecord } from './storage';
+import { AI_CONSENT_VERSION, isAiConsentActive, loadAiConsent, loadProfile, loadRecords, migrateRecords, type AiConsent as AiConsentState, type PoopRecord } from './storage';
 import { getRandomGreetingMessage } from './greetings';
 import { onBackButton, closeApp } from './tossBridge';
 import './App.css';
@@ -129,7 +129,8 @@ function App() {
   // 결과지 배너: AI 동의를 한 번도 정하지 않았으면 동의 화면을 먼저 보여준다
   function openReport() {
     setReportSeen(true);
-    if (aiConsent === null) {
+    // 동의를 정한 적 없거나, 예전 문구에 동의했던 경우(문구 버전 변경) 동의 화면부터
+    if (aiConsent === null || (aiConsent.agreed && aiConsent.version !== AI_CONSENT_VERSION)) {
       setConsentReturn('report');
       setScreen('aiConsent');
     } else {
