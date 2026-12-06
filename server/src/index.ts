@@ -1,16 +1,16 @@
 import { parseReportInput } from './input';
 import { consumeQuota, type CounterStore } from './limits';
-import { createGeminiModel, createMockModel, type Model } from './model';
+import { createClaudeModel, createMockModel, type Model } from './model';
 import { buildStatsLines, buildUserPrompt, SYSTEM_PROMPT } from './prompt';
 import { checkOutput } from './safety';
 
-// AI 리포트 중계 서버. 앱 → (여기) → Gemini → 앱
+// AI 리포트 중계 서버. 앱 → (여기) → Claude API(Anthropic) → 앱
 // - API 키는 여기(Workers secret)에만 있다
 // - 요청·응답 내용은 저장하지도, 로그로 남기지도 않는다 (토큰 수만 기록)
 
 export interface Env {
-  GEMINI_API_KEY?: string;
-  GEMINI_MODEL: string;
+  ANTHROPIC_API_KEY?: string;
+  AI_MODEL: string;
   MODEL_PROVIDER?: string; // 'mock'이면 가짜 모델
   ALLOWED_ORIGINS: string;
   USER_DAILY_LIMIT: string;
@@ -47,8 +47,8 @@ function json(body: ReportResponse, status: number, cors: Record<string, string>
 
 function pickModel(env: Env): Model | null {
   if (env.MODEL_PROVIDER === 'mock') return createMockModel();
-  if (!env.GEMINI_API_KEY) return null;
-  return createGeminiModel(env.GEMINI_API_KEY, env.GEMINI_MODEL);
+  if (!env.ANTHROPIC_API_KEY) return null;
+  return createClaudeModel(env.ANTHROPIC_API_KEY, env.AI_MODEL);
 }
 
 export async function handleRequest(request: Request, env: Env, model: Model | null = pickModel(env)): Promise<Response> {
@@ -76,7 +76,7 @@ export async function handleRequest(request: Request, env: Env, model: Model | n
   if (!input || input.totalCount === 0) return json({ ok: false, reason: 'bad_request' }, 400, cors);
 
   if (!model) {
-    console.error('GEMINI_API_KEY가 설정되지 않았어요');
+    console.error('ANTHROPIC_API_KEY가 설정되지 않았어요');
     return json({ ok: false, reason: 'error' }, 500, cors);
   }
 

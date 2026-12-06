@@ -14,7 +14,7 @@ export const PRIVACY_POLICY: PolicySection[] = [
     title: '1. 한눈에 보기',
     items: [
       '풉트래커의 기록은 이용자의 기기에만 저장되고, 운영자의 서버로 보내지 않아요.',
-      '유일한 예외는 AI 한 줄 평이에요. 따로 동의한 경우에만, 월간 결과지를 만들 때 그 달의 통계 숫자를 해외 AI 서비스(Google Gemini)로 보내요.',
+      '유일한 예외는 AI 한 줄 평이에요. 따로 동의한 경우에만, 월간 결과지를 만들 때 그 달의 통계 숫자를 해외 AI 서비스(Anthropic Claude)로 보내요.',
       '메모, 냄새, 색, 날짜별 기록, 닉네임, 생년월일은 어떤 경우에도 밖으로 보내지 않아요.',
       '풉트래커는 진단·치료 도구가 아니라 참고·재미용 기록 서비스예요.',
     ],
@@ -41,7 +41,7 @@ export const PRIVACY_POLICY: PolicySection[] = [
     title: '4. 보유 기간과 파기',
     items: [
       '기기에 저장된 정보: 이용자가 지우거나 토스 앱에서 미니앱 데이터를 삭제할 때까지 기기에 남아요.',
-      'AI로 보낸 통계: 운영자의 중계 서버는 내용을 저장·기록하지 않아요. Google은 유료 API로 받은 내용을 AI 학습에 쓰지 않고, 오남용 확인 목적으로만 최대 55일 보관한 뒤 지워요.',
+      'AI로 보낸 통계: 운영자의 중계 서버는 내용을 저장·기록하지 않아요. Anthropic은 API로 받은 내용을 AI 학습에 쓰지 않고, 받은 날부터 30일 안에 지워요. 단, Anthropic의 자동 안전 점검에서 이용정책 위반으로 분류된 경우 최대 2년 보관될 수 있어요.',
       '호출 횟수 기록: 익명 식별자와 날짜별 호출 횟수를 최대 2일 보관한 뒤 자동으로 지워요.',
     ],
   },
@@ -49,7 +49,7 @@ export const PRIVACY_POLICY: PolicySection[] = [
     title: '5. 처리 위탁 및 국외 이전 (AI 한 줄 평 동의 시)',
     items: [
       'Cloudflare, Inc. (미국 등): 중계 서버 운영 — 통계 전달, 호출 횟수 제한 / 문의 PrivacyQuestions@cloudflare.com',
-      'Google LLC (미국 등): AI 한 줄 평 생성(Gemini API) — 통계 숫자만 전달, 최대 55일 보관 / 문의 support.google.com/policies/contact/general_privacy_form',
+      'Anthropic PBC (미국): AI 한 줄 평 생성(Claude API) — 통계 숫자만 전달, 30일 안에 삭제 / 문의 privacy@anthropic.com',
       '결과지를 만들 때마다 암호화 통신(HTTPS)으로 전송돼요.',
       '설정 > AI 한 줄 평에서 언제든 끌 수 있고, 끄면 그때부터 보내지 않아요.',
     ],

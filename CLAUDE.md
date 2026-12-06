@@ -41,7 +41,7 @@ v1 앱인토스 출시 완료(2026-10-04) → 지금은 **v2** 단계.
   - 걸린 시간: 순삭 / 보통 / 오래 / 사투 → 통계·AI 리포트 분석 대상
   - 냄새: 거의 없음 / 무난 / 쿰쿰 / 독함 / 생화학 무기 → 재미용, 통계·LLM 전송 안 함
 - 색·간격 등 스타일 값은 `src/index.css`의 CSS 변수(토큰)만 참조
-- v2 추가 예정: 테스트 vitest, AI 리포트 중계 서버 Cloudflare Workers + Gemini API
+- 테스트 vitest, AI 리포트 중계 서버 Cloudflare Workers + Claude API(`claude-haiku-5-5`, 2026-12-07 Gemini에서 교체)
 
 ## 유저 플로우
 ```
@@ -57,8 +57,8 @@ Notion 태스크 목록의 v2 순서를 그대로 따를 것. 한 태스크씩 �
 
 ## 빌드 전 확인 (AI 리포트 포함 빌드, v2.2~)
 빌드(`npm run build`)하기 전에 사용자에게 아래를 먼저 알리고 확인받을 것.
-1. Gemini API **유료 등급** 결제 연결 (무료 등급은 입력이 학습에 쓰여 처리방침과 어긋남)
-2. Google Cloud에서 API 키를 Generative Language API로만 제한
-3. AI Studio 로그·데이터 공유 끄기
-4. Google·Cloudflare 계정 2단계 인증, 예산 알림 5,000원
+1. Anthropic 콘솔(platform.claude.com)에서 API 결제(크레딧) 등록 — Claude Pro 구독과는 별개
+2. 중계 서버 전용 API 키 발급 (키는 `server/.dev.vars`·Workers secret에만, 채팅·코드에 붙여넣지 않기)
+3. 콘솔 월 지출 한도(spend limit) 낮게 설정 (약 5,000원 수준)
+4. Anthropic·Cloudflare 계정 2단계 인증
 5. 중계 서버 배포(`server/README.md`) + 앱 `VITE_AI_RELAY_URL` 설정

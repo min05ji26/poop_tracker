@@ -1,11 +1,11 @@
-// 프롬프트 점검: 여러 샘플 통계로 실제 Gemini를 불러 한 줄 평의 금지 표현·숫자·길이·형식을 확인한다
+// 프롬프트 점검: 여러 샘플 통계로 실제 Claude API를 불러 한 줄 평의 금지 표현·숫자·길이·형식을 확인한다
 // 비용이 들어서 `npm test`에서는 건너뛰고 `npm run eval`로만 실행 (1회 약 0.6원)
 // 키는 server/.dev.vars 에서 읽고, 출력하지 않는다
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { ReportInput } from '../src/input';
-import { createGeminiModel } from '../src/model';
+import { createClaudeModel } from '../src/model';
 import { buildStatsLines, buildUserPrompt, SYSTEM_PROMPT } from '../src/prompt';
 import { checkOutput } from '../src/safety';
 
@@ -73,12 +73,12 @@ function styleIssues(text: string): string[] {
   return issues;
 }
 
-describe.runIf(process.env.RUN_EVAL === '1')('프롬프트 점검 (실제 Gemini)', () => {
+describe.runIf(process.env.RUN_EVAL === '1')('프롬프트 점검 (실제 Claude)', () => {
   it(
     '샘플별로 여러 번 생성해 검사',
     async () => {
       const vars = readDevVars();
-      const model = createGeminiModel(vars.GEMINI_API_KEY ?? '', process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite');
+      const model = createClaudeModel(vars.ANTHROPIC_API_KEY ?? '', process.env.AI_MODEL ?? 'claude-haiku-5-5');
 
       const report: string[] = [`# 프롬프트 점검 결과 (${new Date().toISOString()})`, ''];
       let total = 0;

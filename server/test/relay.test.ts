@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { handleRequest, type Env } from '../src/index';
 import { parseReportInput, type ReportInput } from '../src/input';
 import { consumeQuota, type CounterStore } from '../src/limits';
-import { createGeminiModel, createMockModel, type Model } from '../src/model';
+import { createClaudeModel, createMockModel, type Model } from '../src/model';
 import { buildStatsLines } from '../src/prompt';
 import { checkOutput } from '../src/safety';
 
@@ -23,7 +23,7 @@ const ORIGIN = 'https://poop-tracker.apps.tossmini.com';
 
 function env(overrides: Partial<Env> = {}): Env {
   return {
-    GEMINI_MODEL: 'test-model',
+    AI_MODEL: 'test-model',
     ALLOWED_ORIGINS: `${ORIGIN},https://poop-tracker.private-apps.tossmini.com`,
     USER_DAILY_LIMIT: '3',
     GLOBAL_MONTHLY_LIMIT: '600',
@@ -176,32 +176,64 @@ describe('handleRequest', () => {
   });
 });
 
-describe('createGeminiModel', () => {
+describe('createClaudeModel', () => {
   it('제한 시간이 지나면 끊는다', async () => {
     const hangingFetch = ((_url: string, init: RequestInit) =>
       new Promise((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        init.signal?.addEventListener('abort', () => reject(new Error('aborted')));
       })) as unknown as typeof fetch;
-    await expect(createGeminiModel('k', 'm', hangingFetch, 20).generate('s', 'u')).rejects.toThrow();
+    await expect(createClaudeModel('k', 'm', hangingFetch, 20).generate('s', 'u')).rejects.toThrow();
   });
 
-  it('키는 헤더로 보내고 URL에 넣지 않는다, 응답 텍스트·토큰 수를 읽는다', async () => {
+  it('키는 헤더로 보내고, 생각 없이 부르고, 응답 텍스트·토큰 수를 읽는다', async () => {
     let seenUrl = '';
     let seenKey: string | null = null;
+    let seenBody: Record<string, unknown> = {};
     const fakeFetch = (async (url: string, init: RequestInit) => {
-      seenUrl = url;
-      seenKey = new Headers(init.headers).get('x-goog-api-key');
+      seenUrl = String(url);
+      seenKey = new Headers(init.headers).get('authorization');
+      seenBody = JSON.parse(String(init.body));
       return new Response(
         JSON.stringify({
-          candidates: [{ content: { parts: [{ text: '안녕' }, { text: '하세요' }] } }],
-          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 5 },
-        })
+          id: 'msg_1',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-x',
+          content: [
+            { type: 'text', text: '안녕' },
+            { type: 'text', text: '하세요' },
+          ],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 100, output_tokens: 20 },
+        }),
+        { headers: { 'content-type': 'application/json' } }
       );
     }) as unknown as typeof fetch;
 
-    const out = await createGeminiModel('secret-key', 'gemini-x', fakeFetch).generate('sys', 'user');
-    expect(out).toEqual({ text: '안녕하세요', inputTokens: 100, outputTokens: 25 });
+    const out = await createClaudeModel('secret-key', 'claude-x', fakeFetch).generate('sys', 'user');
+    expect(out).toEqual({ text: '안녕하세요', inputTokens: 100, outputTokens: 20 });
     expect(seenUrl).not.toContain('secret-key');
-    expect(seenKey).toBe('secret-key');
+    expect(seenUrl.startsWith('https://api.anthropic.com/')).toBe(true);
+    expect(seenKey).toBe('Bearer secret-key');
+    expect(seenBody).toMatchObject({ model: 'claude-x', system: 'sys', thinking: { type: 'disabled' } });
+  });
+
+  it('안전 거절(refusal)이면 빈 문장 → 검사에서 막힌다', async () => {
+    const fakeFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          id: 'msg_2',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-x',
+          content: [{ type: 'text', text: '일부' }],
+          stop_reason: 'refusal',
+          usage: { input_tokens: 10, output_tokens: 1 },
+        }),
+        { headers: { 'content-type': 'application/json' } }
+      )) as unknown as typeof fetch;
+    const out = await createClaudeModel('k', 'claude-x', fakeFetch).generate('s', 'u');
+    expect(out.text).toBe('');
+    expect(checkOutput(out.text, '').ok).toBe(false);
   });
 });
