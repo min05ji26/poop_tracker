@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadRecords, type PoopRecord } from '../storage';
 import { getMonthlyReport, type LabelCount } from '../stats';
 import { comparisonLines, formatInterval, formatPercent } from '../statsFormat';
+import { logEvent } from '../analytics';
 import { getSummaryImageContent, saveSummaryImage, type SaveResult } from '../summaryImage';
 import { AppDialog } from './AppDialog';
 import { getColorHex } from '../colorSwatches';
@@ -64,11 +65,14 @@ export function Stats() {
 
   async function handleSaveImage() {
     setSaving(true);
-    setSaveResult(await saveSummaryImage(getSummaryImageContent({ current, previous, vsLastMonth }, today)));
+    const result = await saveSummaryImage(getSummaryImageContent({ current, previous, vsLastMonth }, today));
+    logEvent('summary_image_saved', { from: 'stats', result });
+    setSaveResult(result);
     setSaving(false);
   }
 
   function moveMonth(delta: number) {
+    logEvent('stats_month_moved', { direction: delta < 0 ? 'prev' : 'next' });
     const target = new Date(year, month + delta, 1);
     setYear(target.getFullYear());
     setMonth(target.getMonth());

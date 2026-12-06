@@ -16,6 +16,7 @@ import { getCharacterStatus } from './character';
 import { AI_CONSENT_VERSION, isAiConsentActive, loadAiConsent, loadProfile, loadRecords, migrateRecords, type AiConsent as AiConsentState, type PoopRecord } from './storage';
 import { getRandomGreetingMessage } from './greetings';
 import { onBackButton, closeApp } from './tossBridge';
+import { logEvent, logScreen, type ScreenName } from './analytics';
 import './App.css';
 import './components/Report.css';
 
@@ -85,6 +86,12 @@ function App() {
     screenBackRef.current = handler;
   }, []);
 
+  // 사용 지표: 화면 진입 (온보딩·잠금·로딩은 제외)
+  useEffect(() => {
+    const tracked: ScreenName[] = ['home', 'calendar', 'record', 'stats', 'settings', 'report', 'aiConsent', 'privacy', 'lockSetup'];
+    if ((tracked as string[]).includes(screen)) logScreen(screen as ScreenName);
+  }, [screen]);
+
   // 토스 내비게이션 바 뒤로가기: 최초 화면이면 앱 종료, 하위 화면이면 앱 내 이동
   useEffect(() => onBackButton(() => backHandlerRef.current()), []);
 
@@ -128,6 +135,7 @@ function App() {
 
   // 결과지 배너: AI 동의를 한 번도 정하지 않았으면 동의 화면을 먼저 보여준다
   function openReport() {
+    logEvent('report_banner_clicked', { first_time: !reportSeen });
     setReportSeen(true);
     // 동의를 정한 적 없거나, 예전 문구에 동의했던 경우(문구 버전 변경) 동의 화면부터
     if (aiConsent === null || (aiConsent.agreed && aiConsent.version !== AI_CONSENT_VERSION)) {
@@ -138,13 +146,15 @@ function App() {
     }
   }
 
-  async function handleAiConsentDone() {
+  async function handleAiConsentDone(agreed: boolean) {
+    logEvent('ai_consent_answered', { agreed, from: consentReturn === 'report' ? 'report' : 'settings' });
     setAiConsent(await loadAiConsent());
     setScreen(consentReturn === 'report' ? 'report' : 'settings');
   }
 
   // 비밀번호를 잊어 초기화하면 처음(온보딩)부터
   function handleLockReset() {
+    logEvent('app_lock_reset');
     setNickname('');
     setAiConsent(null);
     refreshCharacterStatus();
@@ -169,12 +179,14 @@ function App() {
   }
 
   function handleRecordSaved() {
+    logEvent('record_saved', { mode: editingRecord ? 'edit' : 'new' });
     refreshCharacterStatus();
     setCalendarFocusDate(recordDate);
     setScreen('calendar');
   }
 
   function handleRecordDeleted() {
+    logEvent('record_deleted');
     refreshCharacterStatus();
     setCalendarFocusDate(recordDate);
     setScreen('calendar');
@@ -279,6 +291,7 @@ function App() {
         <LockSetup
           mode={lockSetupMode}
           onDone={(message) => {
+            logEvent('app_lock_changed', { action: lockSetupMode });
             setSettingsNotice(message);
             setScreen('settings');
           }}

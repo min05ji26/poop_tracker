@@ -67,4 +67,10 @@ describe('getSummaryImageContent', () => {
     const c = getSummaryImageContent(getMonthlyReport(records, 2026, 10, AFTER_NOV), AFTER_NOV);
     expect(c.comparison).toEqual([]);
   });
+
+  it('결과지 한 줄 평이 있으면 함께 담고, 없으면 비운다', () => {
+    const report = getMonthlyReport(records, 2026, 10, AFTER_NOV);
+    expect(getSummaryImageContent(report, AFTER_NOV, ' 꾸준한 바나나똥 수집가 💩 ').quote).toBe('꾸준한 바나나똥 수집가 💩');
+    expect(getSummaryImageContent(report, AFTER_NOV).quote).toBeUndefined();
+  });
 });

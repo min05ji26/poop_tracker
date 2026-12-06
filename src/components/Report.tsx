@@ -13,6 +13,7 @@ import {
   toRelayInput,
 } from '../report';
 import { requestAiLine } from '../aiReport';
+import { logEvent } from '../analytics';
 import { getSummaryImageContent, saveSummaryImage, type SaveResult } from '../summaryImage';
 import { AppDialog } from './AppDialog';
 import './Report.css';
@@ -102,14 +103,22 @@ export function Report({ report, records, aiEnabled }: ReportProps) {
 
     (async () => {
       const cached = await loadCachedLine(key);
-      if (cached) return setLineState({ status: 'done', line: cached, byAi: true });
-      if (!aiEnabled) return setLineState({ status: 'done', line: getFallbackLine(report), byAi: false });
+      if (cached) {
+        logEvent('report_line_shown', { source: 'cached' });
+        return setLineState({ status: 'done', line: cached, byAi: true });
+      }
+      if (!aiEnabled) {
+        logEvent('report_line_shown', { source: 'fallback' });
+        return setLineState({ status: 'done', line: getFallbackLine(report), byAi: false });
+      }
 
       const line = await requestAiLine(toRelayInput(report), await getClientId());
       if (line) {
         await saveCachedLine(key, line);
+        logEvent('report_line_shown', { source: 'ai' });
         setLineState({ status: 'done', line, byAi: true });
       } else {
+        logEvent('report_line_shown', { source: 'fallback' });
         setLineState({ status: 'done', line: getFallbackLine(report), byAi: false });
       }
     })();
@@ -233,7 +242,11 @@ export function Report({ report, records, aiEnabled }: ReportProps) {
       <button
         type="button"
         className="btn-primary"
-        onClick={async () => setSaveResult(await saveSummaryImage(getSummaryImageContent(report)))}
+        onClick={async () => {
+          const result = await saveSummaryImage(getSummaryImageContent(report, new Date(), lineState.line));
+          logEvent('summary_image_saved', { from: 'report', result });
+          setSaveResult(result);
+        }}
       >
         이미지로 저장하기
       </button>

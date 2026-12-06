@@ -44,7 +44,7 @@ export function AiConsent({ onDone }: AiConsentProps) {
         <div className="ai-consent-mascot" aria-hidden="true">
           <CharacterFace mood="happy" size={72} />
         </div>
-        <p className="ai-consent-title">AI 한 줄 평을 받아볼까요?</p>
+        <p className="ai-consent-title">AI 한 줄 평을 받아볼까요? (선택)</p>
         <p className="ai-consent-sub">결과지에 한 줄 평을 달기 위해 한 달 통계를 AI에게 보내요. 숫자는 앱이 계산하고, AI는 한 줄만 써요.</p>
       </div>
 
@@ -71,18 +71,18 @@ export function AiConsent({ onDone }: AiConsentProps) {
         <label className="ai-consent-check">
           <input type="checkbox" checked={agreeSensitive} onChange={(e) => setAgreeSensitive(e.target.checked)} />
           <span>
-            <b>[필수]</b> 위 통계가 <b>민감정보(건강에 관한 정보)</b>임을 알고, AI에 보내 한 줄 평으로 요약하는 데 동의해요
+            <b>[선택]</b> 위 통계가 <b>민감정보(건강에 관한 정보)</b>임을 알고, AI에 보내 한 줄 평으로 요약하는 데 동의해요
           </span>
         </label>
         <label className="ai-consent-check">
           <input type="checkbox" checked={agreeTransfer} onChange={(e) => setAgreeTransfer(e.target.checked)} />
           <span>
-            <b>[필수]</b> 위 통계가 해외(미국 등)로 전송되는 데 동의해요
+            <b>[선택]</b> 위 통계가 해외(미국 등)로 전송되는 데 동의해요
           </span>
         </label>
       </div>
 
-      <p className="ai-consent-note">동의하지 않아도 결과지는 숫자로 그대로 받아요. 설정에서 언제든 끌 수 있어요.</p>
+      <p className="ai-consent-note">선택 사항이라 동의하지 않아도 결과지는 숫자로 그대로 받아요. 두 항목에 모두 동의해야 AI 한 줄 평이 켜지고, 설정에서 언제든 끄고 켤 수 있어요.</p>
 
       <div className="ai-consent-actions">
         <button type="button" className="btn-primary" disabled={!agreeSensitive || !agreeTransfer || saving} onClick={() => finish(true)}>

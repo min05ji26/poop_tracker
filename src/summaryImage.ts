@@ -11,11 +11,12 @@ export interface SummaryImageContent {
   highlights: { label: string; value: string }[];
   facts: { label: string; value: string }[];
   comparison: string[];
+  quote?: string; // 결과지의 한 줄 평 (있으면 부제 자리에 넣음)
   footer: string;
   fileName: string;
 }
 
-export function getSummaryImageContent(report: MonthlyReport, now: Date = new Date()): SummaryImageContent {
+export function getSummaryImageContent(report: MonthlyReport, now: Date = new Date(), quote?: string): SummaryImageContent {
   const { current, previous, vsLastMonth } = report;
   const monthLabel = `${current.year}년 ${current.month + 1}월`;
   const isCurrentMonth = current.year === now.getFullYear() && current.month === now.getMonth();
@@ -40,6 +41,7 @@ export function getSummaryImageContent(report: MonthlyReport, now: Date = new Da
     ],
     facts,
     comparison: previous.totalCount === 0 ? [] : comparisonLines(previous, vsLastMonth),
+    quote: quote?.trim() || undefined,
     footer: '풉트래커 · 진단이 아닌 참고·재미용 기록',
     fileName: `pooptracker-${current.year}-${String(current.month + 1).padStart(2, '0')}.png`,
   };
@@ -135,9 +137,22 @@ export function drawSummaryImage(content: SummaryImageContent): HTMLCanvasElemen
   ctx.fillStyle = text;
   ctx.font = `800 68px ${font}`;
   ctx.fillText(content.title, WIDTH / 2, 160);
-  ctx.fillStyle = textSub;
-  ctx.font = `500 36px ${font}`;
-  ctx.fillText(content.subtitle, WIDTH / 2, 220);
+  if (content.quote) {
+    // 한 줄 평: 가로에 다 들어가도록 글자 크기를 줄여가며 맞춘다
+    const quoteText = `“${content.quote}”`;
+    let size = 40;
+    ctx.font = `700 ${size}px ${font}`;
+    while (size > 24 && ctx.measureText(quoteText).width > WIDTH - PAD * 2) {
+      size -= 2;
+      ctx.font = `700 ${size}px ${font}`;
+    }
+    ctx.fillStyle = primary;
+    ctx.fillText(quoteText, WIDTH / 2, 222);
+  } else {
+    ctx.fillStyle = textSub;
+    ctx.font = `500 36px ${font}`;
+    ctx.fillText(content.subtitle, WIDTH / 2, 220);
+  }
 
   drawMascot(ctx, WIDTH / 2, 260, 230);
 

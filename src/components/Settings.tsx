@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { isAiConsentActive, loadAiConsent, loadProfile, saveAiConsent, saveProfile, type AiConsent, type Profile } from '../storage';
 import { AppDialog } from './AppDialog';
 import { isLockEnabled } from '../appLock';
+import { logEvent } from '../analytics';
 import type { LockSetupMode } from './LockSetup';
 import './Settings.css';
 
@@ -172,6 +173,7 @@ export function Settings({
         cancelLabel="취소"
         onConfirm={async () => {
           setAiConsent(await saveAiConsent(false));
+          logEvent('ai_consent_withdrawn');
           setShowWithdrawDialog(false);
         }}
         onCancel={() => setShowWithdrawDialog(false)}
