@@ -1,18 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PoopRecord } from '../storage';
 import type { MonthlyReport } from '../stats';
 import { formatInterval, formatPercent, topLabel } from '../statsFormat';
-import {
-  getClientId,
-  getDayCounts,
-  getFallbackLine,
-  loadCachedLine,
-  markReportSeen,
-  reportKey,
-  saveCachedLine,
-  toRelayInput,
-} from '../report';
-import { requestAiLine } from '../aiReport';
+import { getDayCounts, getFallbackLine, markReportSeen, reportKey } from '../report';
 import { logEvent } from '../analytics';
 import { getSummaryImageContent, saveSummaryImage, type SaveResult } from '../summaryImage';
 import { AppDialog } from './AppDialog';
@@ -21,22 +11,7 @@ import './Report.css';
 interface ReportProps {
   report: MonthlyReport;
   records: PoopRecord[];
-  aiEnabled: boolean; // AI 한 줄 평 동의가 켜져 있을 때만 서버를 부른다
 }
-
-// 8초 카운트다운: 평균 응답(약 6초)보다 조금 길게. 0이 돼도 안 오면 "거의 다 됐어요", 15초면 기본 한 줄 평
-const COUNTDOWN_FROM = 8;
-const STEP_MESSAGES = [
-  '한 달 기록 모으는 중...',
-  '모양 세는 중...',
-  '시간대 살펴보는 중...',
-  '지난달이랑 비교하는 중...',
-  '한 줄 평 고민하는 중...',
-  '한 줄 평 다듬는 중...',
-  '도장 찍는 중...',
-  '거의 다 됐어요!',
-];
-const RING_LENGTH = 2 * Math.PI * 66;
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const SAVE_MESSAGES: Record<SaveResult, string> = {
@@ -44,8 +19,6 @@ const SAVE_MESSAGES: Record<SaveResult, string> = {
   unsupported: '지금 토스 앱 버전에서는 이미지 저장을 지원하지 않아요. 토스 앱을 최신 버전으로 업데이트해 주세요.',
   failed: '이미지를 저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
 };
-
-type LineState = { status: 'loading' } | { status: 'done'; line: string; byAi: boolean };
 
 function diffCell(diff: number | null, unit: string, digits = 0) {
   if (diff === null) return <span className="report-diff">—</span>;
@@ -59,72 +32,17 @@ function diffCell(diff: number | null, unit: string, digits = 0) {
   );
 }
 
-function Countdown() {
-  const [left, setLeft] = useState(COUNTDOWN_FROM);
-  useEffect(() => {
-    const timer = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const progress = (COUNTDOWN_FROM - left) / COUNTDOWN_FROM;
-  return (
-    <div className="report-loading" role="status" aria-live="polite">
-      <p className="report-loading-title">결과지 만드는 중</p>
-      <div className="report-ring">
-        <svg viewBox="0 0 150 150" aria-hidden="true">
-          <circle className="report-ring-track" cx="75" cy="75" r="66" />
-          <circle
-            className="report-ring-bar"
-            cx="75"
-            cy="75"
-            r="66"
-            strokeDasharray={RING_LENGTH}
-            strokeDashoffset={RING_LENGTH * (1 - progress)}
-          />
-        </svg>
-        <span className="report-ring-num">{left}</span>
-      </div>
-      <p className="report-loading-step">{STEP_MESSAGES[COUNTDOWN_FROM - left] ?? STEP_MESSAGES[STEP_MESSAGES.length - 1]}</p>
-    </div>
-  );
-}
-
-export function Report({ report, records, aiEnabled }: ReportProps) {
+// 결과지: 숫자·표·달력·한 줄 평 모두 기기에서 계산 (밖으로 보내는 것 없음)
+export function Report({ report, records }: ReportProps) {
   const { current, previous, vsLastMonth } = report;
   const month = { year: current.year, month: current.month };
   const key = reportKey(month);
-  const [lineState, setLineState] = useState<LineState>({ status: 'loading' });
+  const line = getFallbackLine(report);
   const [saveResult, setSaveResult] = useState<SaveResult | null>(null);
-  const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
-    started.current = true;
     markReportSeen(key);
-
-    (async () => {
-      const cached = await loadCachedLine(key);
-      if (cached) {
-        logEvent('report_line_shown', { source: 'cached' });
-        return setLineState({ status: 'done', line: cached, byAi: true });
-      }
-      if (!aiEnabled) {
-        logEvent('report_line_shown', { source: 'fallback' });
-        return setLineState({ status: 'done', line: getFallbackLine(report), byAi: false });
-      }
-
-      const line = await requestAiLine(toRelayInput(report), await getClientId());
-      if (line) {
-        await saveCachedLine(key, line);
-        logEvent('report_line_shown', { source: 'ai' });
-        setLineState({ status: 'done', line, byAi: true });
-      } else {
-        logEvent('report_line_shown', { source: 'fallback' });
-        setLineState({ status: 'done', line: getFallbackLine(report), byAi: false });
-      }
-    })();
-  }, [key, aiEnabled, report]);
-
-  if (lineState.status === 'loading') return <Countdown />;
+  }, [key]);
 
   const lastDay = new Date(current.year, current.month + 1, 0).getDate();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -150,8 +68,8 @@ export function Report({ report, records, aiEnabled }: ReportProps) {
       <p className="disclaimer-pill">💡 진단이 아닌 참고·재미용 결과지예요</p>
 
       <section className="card report-line">
-        <span className="report-line-badge">{lineState.byAi ? 'AI가 만든 한 줄 평' : '풉트래커 한 줄 평'}</span>
-        <p className="report-line-text">{lineState.line}</p>
+        <span className="report-line-badge">풉트래커 한 줄 평</span>
+        <p className="report-line-text">{line}</p>
       </section>
 
       <section className="card report-section">
@@ -243,7 +161,7 @@ export function Report({ report, records, aiEnabled }: ReportProps) {
         type="button"
         className="btn-primary"
         onClick={async () => {
-          const result = await saveSummaryImage(getSummaryImageContent(report, new Date(), lineState.line));
+          const result = await saveSummaryImage(getSummaryImageContent(report, new Date(), line));
           logEvent('summary_image_saved', { from: 'report', result });
           setSaveResult(result);
         }}

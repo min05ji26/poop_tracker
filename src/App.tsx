@@ -5,7 +5,6 @@ import { Record } from './components/Record';
 import { Onboarding } from './components/Onboarding';
 import { Stats } from './components/Stats';
 import { Settings } from './components/Settings';
-import { AiConsent } from './components/AiConsent';
 import { PrivacyPolicy } from './components/PrivacyPolicy';
 import { Report } from './components/Report';
 import { LockScreen } from './components/LockScreen';
@@ -13,14 +12,14 @@ import { LockSetup, type LockSetupMode } from './components/LockSetup';
 import { isLockEnabled } from './appLock';
 import { buildMonthReport, isReportSeen, reportKey } from './report';
 import { getCharacterStatus } from './character';
-import { AI_CONSENT_VERSION, isAiConsentActive, loadAiConsent, loadProfile, loadRecords, migrateRecords, type AiConsent as AiConsentState, type PoopRecord } from './storage';
+import { loadProfile, loadRecords, migrateRecords, type PoopRecord } from './storage';
 import { getRandomGreetingMessage } from './greetings';
 import { onBackButton, closeApp } from './tossBridge';
 import { logEvent, logScreen, type ScreenName } from './analytics';
 import './App.css';
 import './components/Report.css';
 
-type Screen = 'loading' | 'onboarding' | 'home' | 'calendar' | 'record' | 'stats' | 'settings' | 'aiConsent' | 'privacy' | 'report' | 'locked' | 'lockSetup';
+type Screen = 'loading' | 'onboarding' | 'home' | 'calendar' | 'record' | 'stats' | 'settings' | 'privacy' | 'report' | 'locked' | 'lockSetup';
 
 interface HomeSummary {
   recordedToday: boolean;
@@ -50,10 +49,7 @@ function App() {
   const [nickname, setNickname] = useState('');
   const [greetingMessage, setGreetingMessage] = useState(() => getRandomGreetingMessage());
   const [records, setRecords] = useState<PoopRecord[]>([]);
-  const [aiConsent, setAiConsent] = useState<AiConsentState | null>(null);
   const [reportSeen, setReportSeen] = useState(true);
-  // AI 동의 화면을 어디서 열었는지 (설정 / 결과지)
-  const [consentReturn, setConsentReturn] = useState<'settings' | 'report'>('settings');
   const [lockSetupMode, setLockSetupMode] = useState<LockSetupMode>('set');
   const [settingsNotice, setSettingsNotice] = useState<string | null>(null);
   const monthReport = buildMonthReport(records);
@@ -62,7 +58,6 @@ function App() {
   const screenBackRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    loadAiConsent().then(setAiConsent);
     migrateRecords().then(refreshCharacterStatus);
     Promise.all([loadProfile(), isLockEnabled()]).then(([profile, locked]) => {
       if (profile) {
@@ -88,7 +83,7 @@ function App() {
 
   // 사용 지표: 화면 진입 (온보딩·잠금·로딩은 제외)
   useEffect(() => {
-    const tracked: ScreenName[] = ['home', 'calendar', 'record', 'stats', 'settings', 'report', 'aiConsent', 'privacy', 'lockSetup'];
+    const tracked: ScreenName[] = ['home', 'calendar', 'record', 'stats', 'settings', 'report', 'privacy', 'lockSetup'];
     if ((tracked as string[]).includes(screen)) logScreen(screen as ScreenName);
   }, [screen]);
 
@@ -109,9 +104,6 @@ function App() {
       } else if (screen === 'onboarding') {
         // 처리방침을 펼쳐 둔 경우만 그걸 닫고, 아니면 최초 화면이라 앱 종료
         (screenBackRef.current ?? closeApp)();
-      } else if (screen === 'aiConsent') {
-        if (consentReturn === 'report') goHome();
-        else setScreen('settings');
       } else if (screen === 'lockSetup') {
         setScreen('settings');
       } else if (screen === 'report') {
@@ -121,7 +113,7 @@ function App() {
         closeApp();
       }
     };
-  }, [screen, goHome, goCalendar, consentReturn]);
+  }, [screen, goHome, goCalendar]);
 
   function refreshCharacterStatus() {
     loadRecords().then((loaded) => {
@@ -133,30 +125,17 @@ function App() {
     });
   }
 
-  // 결과지 배너: AI 동의를 한 번도 정하지 않았으면 동의 화면을 먼저 보여준다
+  // 결과지 배너 → 결과지 화면
   function openReport() {
     logEvent('report_banner_clicked', { first_time: !reportSeen });
     setReportSeen(true);
-    // 동의를 정한 적 없거나, 예전 문구에 동의했던 경우(문구 버전 변경) 동의 화면부터
-    if (aiConsent === null || (aiConsent.agreed && aiConsent.version !== AI_CONSENT_VERSION)) {
-      setConsentReturn('report');
-      setScreen('aiConsent');
-    } else {
-      setScreen('report');
-    }
-  }
-
-  async function handleAiConsentDone(agreed: boolean) {
-    logEvent('ai_consent_answered', { agreed, from: consentReturn === 'report' ? 'report' : 'settings' });
-    setAiConsent(await loadAiConsent());
-    setScreen(consentReturn === 'report' ? 'report' : 'settings');
+    setScreen('report');
   }
 
   // 비밀번호를 잊어 초기화하면 처음(온보딩)부터
   function handleLockReset() {
     logEvent('app_lock_reset');
     setNickname('');
-    setAiConsent(null);
     refreshCharacterStatus();
     setScreen('onboarding');
   }
@@ -272,10 +251,6 @@ function App() {
           onBack={goHome}
           registerBackHandler={registerScreenBackHandler}
           onNicknameChange={setNickname}
-          onOpenAiConsent={() => {
-            setConsentReturn('settings');
-            setScreen('aiConsent');
-          }}
           onOpenPrivacy={() => setScreen('privacy')}
           onOpenLockSetup={(mode) => {
             setSettingsNotice(null);
@@ -297,9 +272,8 @@ function App() {
           }}
         />
       )}
-      {screen === 'aiConsent' && <AiConsent onDone={handleAiConsentDone} />}
       {screen === 'report' && monthReport && (
-        <Report report={monthReport} records={records} aiEnabled={isAiConsentActive(aiConsent)} />
+        <Report report={monthReport} records={records} />
       )}
       {screen === 'record' && (
         <Record

@@ -5,69 +5,6 @@
   width: 100%;
 }
 
-/* ───── 카운트다운 ───── */
-.report-loading {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 60vh;
-}
-
-.report-loading-title {
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--color-text);
-}
-
-.report-ring {
-  position: relative;
-  width: 170px;
-  height: 170px;
-}
-
-.report-ring svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-
-.report-ring-track,
-.report-ring-bar {
-  fill: none;
-  stroke-width: 10;
-}
-
-.report-ring-track {
-  stroke: var(--color-primary-soft);
-}
-
-.report-ring-bar {
-  stroke: var(--color-primary);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 1s linear;
-}
-
-.report-ring-num {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 68px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-primary);
-}
-
-.report-loading-step {
-  min-height: 22px;
-  font-size: 15px;
-  color: var(--color-text-sub);
-}
-
 /* ───── 결과지 ───── */
 .report-head {
   display: flex;
