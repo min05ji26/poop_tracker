@@ -12,7 +12,7 @@ cp server/.dev.vars.example server/.dev.vars
 ```
 `server/.dev.vars`를 열어 `ANTHROPIC_API_KEY=` 뒤에 키를 붙여넣는다. 이 파일은 `.gitignore`에 있어 git에 안 올라간다.
 
-실행: Claude Code에서 `ai-relay-claude` 미리보기로 띄우거나 `cd server && npm run dev` (http://localhost:8787)
+실행: Claude Code에서 `ai-relay` 미리보기로 띄우거나 `cd server && npm run dev` (http://localhost:8787)
 
 ### 2. 실제 배포할 때: Workers secret
 ```

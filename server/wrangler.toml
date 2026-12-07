@@ -1,11 +1,14 @@
 # AI 리포트 중계 서버 (Cloudflare Workers)
-# 비밀값(ANTHROPIC_API_KEY)은 여기 적지 말 것 → 배포: npx wrangler secret put ANTHROPIC_API_KEY / 로컬: .dev.vars
+# 비밀값(GEMINI_API_KEY / ANTHROPIC_API_KEY)은 여기 적지 말 것 → 로컬: .dev.vars / 배포: npx wrangler secret put ... / 로컬: .dev.vars
 name = "poop-tracker-ai"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
 [vars]
-AI_MODEL = "claude-haiku-5-5"
+# 어느 AI를 쓸지: gemini(기본, 데모) | claude
+AI_PROVIDER = "gemini"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+CLAUDE_MODEL = "claude-haiku-5-5"
 # 토스 실서비스 + 콘솔 QR 테스트 (앱인토스 문의 답변 기준)
 ALLOWED_ORIGINS = "https://poop-tracker.apps.tossmini.com,https://poop-tracker.private-apps.tossmini.com"
 # 비용 상한: 사용자당 하루 횟수 / 서버 전체 한 달 횟수 (넘으면 모델을 부르지 않음)

@@ -15,7 +15,7 @@ export interface Model {
 // 한 줄 평은 보통 1~2초면 오지만, 넘으면 끊고 앱이 기본 문구를 쓰게 한다
 export const MODEL_TIMEOUT_MS = 15_000;
 
-// Claude API (Anthropic). 키는 Workers secret(ANTHROPIC_API_KEY)에서만 받는다
+// Claude API (Anthropic). AI_PROVIDER=claude 일 때. 키는 ANTHROPIC_API_KEY에서만 받는다
 export function createClaudeModel(
   apiKey: string,
   model: string,
@@ -44,6 +44,45 @@ export function createClaudeModel(
               .join('')
               .trim();
       return { text, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens };
+    },
+  };
+}
+
+// Google Gemini API (데모 기본값). 키는 GEMINI_API_KEY에서만 받는다
+const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+export function createGeminiModel(
+  apiKey: string,
+  model: string,
+  fetcher: typeof fetch = fetch,
+  timeoutMs: number = MODEL_TIMEOUT_MS
+): Model {
+  return {
+    async generate(system, user) {
+      const res = await fetcher(`${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(timeoutMs),
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { temperature: 0.9, maxOutputTokens: 200 },
+        }),
+      });
+      if (!res.ok) throw new Error(`gemini ${res.status}`);
+
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim();
+      const usage = data.usageMetadata;
+      return {
+        text,
+        inputTokens: usage?.promptTokenCount,
+        // 생각(thinking) 토큰도 출력 요금으로 청구되므로 합쳐서 본다
+        outputTokens: (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0),
+      };
     },
   };
 }

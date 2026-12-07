@@ -18,12 +18,12 @@ const ROWS: { label: string; value: string }[] = [
   { label: '보내지 않는 것', value: '메모, 냄새, 색, 날짜별 기록, 닉네임, 생년월일' },
   {
     label: '받는 곳',
-    value: '풉트래커 중계 서버(Cloudflare, Inc.)를 거쳐 Anthropic PBC의 Claude API로 전송돼요',
+    value: '풉트래커 중계 서버(Cloudflare, Inc.)를 거쳐 Google LLC의 Gemini API로 전송돼요',
   },
   { label: '국외 이전', value: '미국 등 해외 서버로 전송돼요. 결과지를 만들 때 한 번씩, 인터넷으로 보내요' },
   {
     label: '보관',
-    value: '풉트래커 서버에는 저장하지 않아요. Anthropic은 AI 학습에 쓰지 않고, 30일 안에 지워요 (이용정책 위반으로 분류된 경우에만 최대 2년 보관)',
+    value: '풉트래커 서버에는 저장하지 않아요. Google은 유료 API로 받은 내용을 AI 학습에 쓰지 않고, 오남용 확인 목적으로만 최대 55일 보관한 뒤 지워요',
   },
 ];
 
@@ -62,8 +62,8 @@ export function AiConsent({ onDone }: AiConsentProps) {
         <p className="ai-consent-sensitive-title">⚠️ 민감정보(건강에 관한 정보) 안내</p>
         <p className="ai-consent-sensitive-body">
           보내는 배변 통계(횟수·간격·모양·시간대·걸린 시간의 비율)는 <strong>건강에 관한 정보로, 개인정보보호법상 민감정보</strong>
-          에 해당할 수 있어요. AI(Anthropic Claude)는 이 통계를 읽고 결과지의 한 줄 평으로 요약하는 데만 써요. 풉트래커 서버는
-          저장하지 않고, Anthropic은 AI 학습에 쓰지 않으며 30일 안에 지워요. 동의하지 않아도 결과지는 숫자로 그대로 받아요.
+          에 해당할 수 있어요. AI(Google Gemini)는 이 통계를 읽고 결과지의 한 줄 평으로 요약하는 데만 써요. 풉트래커 서버는
+          저장하지 않고, Google은 오남용 확인용으로 최대 55일 보관해요. 동의하지 않아도 결과지는 숫자로 그대로 받아요.
         </p>
       </div>
 

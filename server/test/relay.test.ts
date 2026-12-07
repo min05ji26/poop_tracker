@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { handleRequest, type Env } from '../src/index';
 import { parseReportInput, type ReportInput } from '../src/input';
 import { consumeQuota, type CounterStore } from '../src/limits';
-import { createClaudeModel, createMockModel, type Model } from '../src/model';
+import { createClaudeModel, createGeminiModel, createMockModel, type Model } from '../src/model';
 import { buildStatsLines } from '../src/prompt';
 import { checkOutput } from '../src/safety';
 
@@ -23,7 +23,8 @@ const ORIGIN = 'https://poop-tracker.apps.tossmini.com';
 
 function env(overrides: Partial<Env> = {}): Env {
   return {
-    AI_MODEL: 'test-model',
+    GEMINI_MODEL: 'test-model',
+    CLAUDE_MODEL: 'test-model',
     ALLOWED_ORIGINS: `${ORIGIN},https://poop-tracker.private-apps.tossmini.com`,
     USER_DAILY_LIMIT: '3',
     GLOBAL_MONTHLY_LIMIT: '600',
@@ -235,5 +236,35 @@ describe('createClaudeModel', () => {
     const out = await createClaudeModel('k', 'claude-x', fakeFetch).generate('s', 'u');
     expect(out.text).toBe('');
     expect(checkOutput(out.text, '').ok).toBe(false);
+  });
+});
+
+describe('createGeminiModel', () => {
+  it('제한 시간이 지나면 끊는다', async () => {
+    const hangingFetch = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      })) as unknown as typeof fetch;
+    await expect(createGeminiModel('k', 'm', hangingFetch, 20).generate('s', 'u')).rejects.toThrow();
+  });
+
+  it('키는 헤더로 보내고 URL에 넣지 않는다, 응답 텍스트·토큰 수를 읽는다', async () => {
+    let seenUrl = '';
+    let seenKey: string | null = null;
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      seenUrl = url;
+      seenKey = new Headers(init.headers).get('x-goog-api-key');
+      return new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: '안녕' }, { text: '하세요' }] } }],
+          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, thoughtsTokenCount: 5 },
+        })
+      );
+    }) as unknown as typeof fetch;
+
+    const out = await createGeminiModel('secret-key', 'gemini-x', fakeFetch).generate('sys', 'user');
+    expect(out).toEqual({ text: '안녕하세요', inputTokens: 100, outputTokens: 25 });
+    expect(seenUrl).not.toContain('secret-key');
+    expect(seenKey).toBe('secret-key');
   });
 });

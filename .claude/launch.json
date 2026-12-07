@@ -14,7 +14,7 @@
       "port": 8787
     },
     {
-      "name": "ai-relay-claude",
+      "name": "ai-relay",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["wrangler", "dev", "--config", "server/wrangler.toml", "--port", "8787"],
       "port": 8787
